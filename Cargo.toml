@@ -1,0 +1,13 @@
+[package]
+name = "matrix-algorithms"
+version = "0.1.0"
+edition = "2024"
+description = "Matrix algorithms from theory to high-performance computing"
+publish = false
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[[bench]]
+name = "matmul"
+harness = false
