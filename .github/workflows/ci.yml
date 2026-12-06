@@ -3,13 +3,25 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      stress:
+        description: Run the larger matrix corpus (orders 257 and 513)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   check:
+    timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -34,5 +46,49 @@ jobs:
           RUSTDOCFLAGS: -D warnings
       - name: Run example
         run: cargo run --locked --example matmul
+      - name: Generate matrix catalogue
+        run: cargo run --locked --example matrix_catalogue -- 8 42
       - name: Run benchmark smoke check
         run: cargo bench --locked --bench matmul
+
+  release-corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Select Rust
+        run: rustup default stable
+      - name: Test optimized build
+        run: cargo test --locked --release
+      - name: Validate extended corpus
+        shell: bash
+        run: cargo test --locked --release --test matrix_corpus extended_corpus -- --ignored --nocapture 2>&1 | tee target/extended-corpus.log
+      - name: Record matrix catalogue and compiler
+        shell: bash
+        run: |
+          cargo run --locked --release --example matrix_catalogue -- 33 42 > target/matrix-catalogue.csv
+          rustc -Vv > target/rustc-version.txt
+      - name: Upload corpus evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-corpus-evidence
+          path: |
+            target/extended-corpus.log
+            target/matrix-catalogue.csv
+            target/rustc-version.txt
+
+  stress-corpus:
+    if: github.event_name == 'workflow_dispatch' && inputs.stress
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Select Rust
+        run: rustup default stable
+      - name: Validate larger corpus
+        run: cargo test --locked --release --test matrix_corpus stress_corpus -- --ignored --nocapture
