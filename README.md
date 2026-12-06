@@ -6,7 +6,7 @@
 
 ## 当前进度
 
-已建立 14 条路线的资料索引，初始化无第三方依赖的 Rust 库、矩阵乘法参考内核、测试、基础计时入口和 CI 配置。其余算法尚未实现，当前内核尚无 BLAS 性能对照，不代表高性能目标已达成。
+已建立 14 条路线的资料索引、无第三方依赖的 Rust 库、矩阵乘法参考内核、测试矩阵库、基础计时入口和 CI 配置。测试库提供 18 个固定小样例与 40 组参数化样例，覆盖结构、受控谱、数值难例、Poisson 和图拉普拉斯；见 [测试矩阵与 CI](docs/test-matrices.md)。其余算法尚未实现，当前内核尚无 BLAS 性能对照，不代表高性能目标已达成。
 
 截至 2026-12-06，原有 41 份 PDF 全部保留，新增七份核心教材和两篇补充论文，按对应讲次分发后新增 16 份本地文件，共 57 份 PDF。S01、S03、S04 已保存在线阅读入口；S02 讲义直链返回 404，见 [本轮下载报告](docs/open-materials.md)。原商业教材改为延伸参考，不再作为必须下载的材料；两篇原始论文的 403 记录继续保留在 [首批下载快照](docs/resource-downloads.md)。
 
@@ -17,10 +17,11 @@
 ```sh
 cargo test --locked
 cargo run --locked --example matmul
+cargo run --locked --example matrix_catalogue -- 8 42
 cargo bench --locked --bench matmul
 ```
 
-库名为 `matrix_algorithms`。`dense::matmul` 对连续行主序的 `f64` 矩阵计算 `C = A × B`，调用者提供输出缓冲区。见 [示例](examples/matmul.rs) 和 `cargo doc --open`。
+库名为 `matrix_algorithms`。`dense::matmul` 对连续行主序的 `f64` 矩阵计算 `C = A × B`，调用者提供输出缓冲区。`test_matrices` 可按尺寸、谱参数和种子生成测试输入。见 [乘法示例](examples/matmul.rs)、[矩阵目录示例](examples/matrix_catalogue.rs) 和 `cargo doc --open`。
 
 ```sh
 cargo fmt --all -- --check
@@ -56,7 +57,7 @@ cargo doc --locked --no-deps
 routes/01-.../          每条路线的目标、阶段任务和资料索引
   README.md
   materials/           本地 PDF 等阅读材料（整个目录由 Git 忽略）
-src/                   对外 Rust 库，当前仅有 dense 模块
+src/                   对外 Rust 库，包含 dense 与 test_matrices
 tests/                 数值正确性和边界行为验证
 examples/              可运行用法
 benches/               性能实验入口
